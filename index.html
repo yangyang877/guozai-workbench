@@ -698,8 +698,16 @@ const CONTENT = {
 
 /* ================= 存储 ================= */
 const KEY = 'guozai_workbench_v1';
-let DB = JSON.parse(localStorage.getItem(KEY) || 'null') || { checkins:{} };
-function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+let DB = { checkins:{} };
+try{
+  const raw = localStorage.getItem(KEY);
+  if(raw){ const o = JSON.parse(raw); if(o && typeof o==='object') DB = o; }
+}catch(e){ /* 无痕模式/禁用存储时忽略，改用内存记录 */ }
+if(!DB.checkins || typeof DB.checkins!=='object') DB.checkins = {};
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); }
+  catch(e){ /* 存储不可用时不影响页面点击 */ }
+}
 
 const SUBJECTS = [
   {key:'chinese', name:'语文', emoji:'📖'},
@@ -719,11 +727,21 @@ function pick(arr){ return arr[dayOfYear() % arr.length]; }
 
 /* ================= 导航 ================= */
 const TITLES = {home:'锅仔要加油',chinese:'语文每日学',math:'数学每日学',english:'英语每日学',history:'历史小故事',piano:'钢琴练习'};
-document.querySelectorAll('.nav-item').forEach(el=>{
-  el.addEventListener('click',()=>switchPanel(el.dataset.panel));
-});
-document.querySelectorAll('.bottom-nav .bn').forEach(el=>{
-  el.addEventListener('click',()=>switchPanel(el.dataset.panel));
+/* 事件委托：无论元素何时渲染、是否被重绘，点击都有效 */
+document.addEventListener('click', function(ev){
+  const nav = ev.target.closest('.nav-item,[data-panel]');
+  if(nav && nav.dataset && nav.dataset.panel){
+    switchPanel(nav.dataset.panel);
+    return;
+  }
+  const act = ev.target.closest('[data-act]');
+  if(act){
+    const a = act.dataset.act;
+    if(a === 'done' && act.dataset.sub) markDone(act.dataset.sub);
+    else if(a === 'check-math') checkDailyMath();
+    else if(a === 'show-math-ans') showDailyMathAns();
+    else if(a === 'gen-math') genDailyMathForce();
+  }
 });
 function switchPanel(p){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -1043,11 +1061,28 @@ function refreshNavDots(){
     if(bn) bn.classList.toggle('done-today', isDone(s.key));
   });
 }
-function refreshAll(){ renderHome(); renderLearn(); refreshNavDots(); }
+function refreshAll(){
+  /* 分段容错：某一块渲染出错也不影响其它功能和点击 */
+  try{ renderHome(); }catch(e){ console.error('renderHome', e); }
+  try{ renderLearn(); }catch(e){ console.error('renderLearn', e); }
+  try{ refreshNavDots(); }catch(e){ console.error('refreshNavDots', e); }
+}
 
 /* ================= 初始化 ================= */
-document.getElementById('todayDate').textContent = new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+try{
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+}catch(e){ console.error('date', e); }
 refreshAll();
+
+/* 兜底：把函数挂到 window，确保内联 onclick 一定能找到 */
+window.markDone = markDone;
+window.goPanel = goPanel;
+window.checkDailyMath = checkDailyMath;
+window.showDailyMathAns = showDailyMathAns;
+window.genDailyMathForce = genDailyMathForce;
+window.checkMonthly = checkMonthly;
+window.checkHistory = checkHistory;
 </script>
 </body>
 </html>
