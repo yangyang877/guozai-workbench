@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>锅仔要加油 · 专属学习工作台</title>
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="锅仔加油" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<style>
+  :root{
+    --bg:#fbf7f2;
+    --cream:#fffdfa;
+    --ink:#5a534c;
+    --muted:#a79c90;
+    --line:#efe7dd;
+    --mint:#8fd0b5;
+    --peach:#f7b89c;
+    --sky:#9ec8e8;
+    --sun:#f6cf7e;
+    --lilac:#c6b3e0;
+    --shadow:0 6px 20px rgba(150,120,90,0.10);
+    --shadow-soft:0 3px 10px rgba(150,120,90,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #fdeede 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #e9f4ee 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    display:flex;height:100vh;overflow:hidden;
+  }
+
+  /* ===== 左侧导航 ===== */
+  .sidebar{
+    width:236px;min-width:236px;
+    background:linear-gradient(180deg,#fff6ec,#fdeede);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:22px 14px;
+  }
+  .brand{text-align:center;margin-bottom:18px;padding-bottom:16px;border-bottom:1px dashed var(--line)}
+  .brand .logo{font-size:34px}
+  .brand h1{font-size:19px;color:#6b5b4d;letter-spacing:1px;margin-top:4px}
+  .brand p{font-size:12px;color:var(--muted);margin-top:3px}
+
+  .nav{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;
+    padding:13px 14px;border-radius:16px;cursor:pointer;
+    font-size:15px;color:#7a6e62;background:transparent;
+    border:1px solid transparent;transition:.18s;user-select:none;
+  }
+  .nav-item .ico{font-size:20px;width:24px;text-align:center}
+  .nav-item:hover{background:#fff;box-shadow:var(--shadow-soft)}
+  .nav-item.active{background:#fff;color:#5a4a3c;border-color:#f3e2cf;box-shadow:var(--shadow)}
+  .nav-item .dot{margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--mint);display:none}
+  .nav-item.active .dot, .nav-item.done-today .dot{display:block}
+  .nav-item.done-today .dot{background:var(--mint)}
+  .nav-item:not(.done-today) .dot{background:#e7dccb}
+
+  .foot{margin-top:auto;font-size:11px;color:var(--muted);text-align:center;padding-top:14px;border-top:1px dashed var(--line)}
+
+  /* ===== 右侧 ===== */
+  .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{
+    height:62px;min-height:62px;background:rgba(255,253,250,.7);
+    backdrop-filter:blur(6px);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;padding:0 28px;gap:12px;
+  }
+  .topbar h2{font-size:19px;color:#6b5b4d}
+  .topbar .date{margin-left:auto;color:var(--muted);font-size:13px}
+
+  .content{flex:1;overflow-y:auto;padding:26px 30px 40px}
+  .panel{display:none;animation:fade .3s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--cream);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow-soft);margin-bottom:18px}
+
+  /* 首页 */
+  .hero{
+    background:linear-gradient(135deg,#fff3e2,#fde9ef);
+    border-radius:26px;padding:26px 28px;margin-bottom:20px;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+  }
+  .hero .big{font-size:30px}
+  .hero .tip{font-size:16px;color:#7a6450;line-height:1.7;max-width:640px}
+  .hero .tip b{color:#e08a5d}
+
+  .section-title{font-size:16px;color:#6b5b4d;margin:6px 2px 14px;display:flex;align-items:center;gap:8px}
+  .section-title .bar{width:5px;height:18px;border-radius:3px;background:var(--peach)}
+
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+  /* 今日任务卡 */
+  .task{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;margin-bottom:12px;background:#fff;transition:.15s}
+  .task:hover{box-shadow:var(--shadow-soft)}
+  .task .emoji{font-size:24px;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#fbf1e6}
+  .task .meta{flex:1}
+  .task .meta .t{font-size:15px;color:#5a4a3c}
+  .task .meta .s{font-size:12px;color:var(--muted);margin-top:2px}
+  .task .chk{
+    width:30px;height:30px;border-radius:50%;border:2px solid #e3d6c4;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;transition:.15s;background:#fff;
+  }
+  .task.done .chk{background:var(--mint);border-color:var(--mint)}
+  .task.done .meta .t{color:var(--muted);text-decoration:line-through}
+
+  .stats{display:flex;gap:14px;flex-wrap:wrap}
+  .stat{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center;box-shadow:var(--shadow-soft)}
+  .stat .num{font-size:26px;font-weight:700;color:#e08a5d}
+  .stat .lbl{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  /* 日历热力 */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .cal .cell{aspect-ratio:1;border-radius:9px;background:#f3ece2;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b7ab9b;cursor:default}
+  .cal .cell.l0{background:#f3ece2}
+  .cal .cell.l1{background:#d9efe2}
+  .cal .cell.l2{background:#b6e2cd}
+  .cal .cell.l3{background:#8fd0b5}
+  .cal .cell.today{outline:2px solid #e08a5d;outline-offset:1px}
+  .cal-legend{display:flex;gap:14px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:12px}
+  .cal-legend i{width:12px;height:12px;border-radius:4px;display:inline-block;vertical-align:-1px;margin-right:4px}
+
+  .cheer{display:none;text-align:center;padding:18px;background:linear-gradient(135deg,#e9f6ee,#fef3e0);border-radius:20px;margin-bottom:18px;font-size:16px;color:#5a8a6e}
+  .cheer.show{display:block;animation:pop .4s ease}
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+  /* 学习面板 */
+  .pill{display:inline-block;font-size:12px;padding:3px 11px;border-radius:20px;background:#fbf1e6;color:#b07b4f;margin-left:8px}
+  .pill.ok{background:#e3f4ea;color:#3f9e74}
+  .learn-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .learn-head h3{font-size:18px;color:#6b5b4d}
+  .learn-body{font-size:15px;line-height:1.9;color:#5a4a3c;white-space:pre-wrap}
+  .learn-body h4{font-size:14px;color:#b07b4f;margin:14px 0 6px}
+  .word-card{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:6px 8px 6px 0;min-width:120px}
+  .word-card .w{font-size:18px;font-weight:600;color:#6b5b4d}
+  .word-card .p{font-size:12px;color:var(--muted)}
+  .word-card .m{font-size:13px;color:#8a7a6a;margin-top:3px}
+
+  .btn{border:none;border-radius:14px;padding:11px 20px;font-size:14.5px;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn-primary{background:linear-gradient(135deg,#f7b89c,#f6cf7e);color:#fff;box-shadow:var(--shadow-soft)}
+  .btn-primary:hover{filter:brightness(1.04)}
+  .btn-soft{background:#f3ece2;color:#7a6e62}
+  .btn-soft:hover{background:#ece2d4}
+
+  .done-banner{display:none;margin-top:14px;padding:12px 16px;border-radius:16px;background:#e9f6ee;color:#3f9e74;font-size:14px}
+  .done-banner.show{display:block}
+
+  .video-box{margin-top:14px;border:2px dashed var(--line);border-radius:18px;padding:20px;text-align:center;color:var(--muted);font-size:14px;background:#fffdfa}
+  .video-box iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;margin-top:10px}
+
+  .dialog{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+  .dialog .line{margin-bottom:10px}
+  .dialog .who{font-size:12px;color:var(--muted)}
+  .dialog .bubble{padding:9px 14px;border-radius:14px;display:inline-block;margin-top:4px;font-size:14.5px}
+  .dialog .bot .bubble{background:#eef6f1;color:#4a7a5e}
+  .dialog .me .bubble{background:#fdf0e6;color:#9a6b44}
+  .dialog input{flex:1}
+  .dialog .row{display:flex;gap:10px;margin-top:8px}
+
+  .mini{font-size:12px;color:var(--muted)}
+  .placeholder-note{font-size:12.5px;color:#c08a5a;background:#fdf3e7;border:1px dashed #e9c79c;border-radius:12px;padding:10px 14px;margin-top:12px}
+  .idiom-card{ margin-top:14px; background:linear-gradient(135deg,#fff5e9,#fdeef6); border:1px solid #f3d9c4; border-radius:16px; padding:16px; }
+  .idiom-badge{ display:inline-block; font-size:12px; color:#fff; background:#f0a45e; border-radius:999px; padding:3px 11px; margin-bottom:8px; }
+  .idiom-word{ font-size:22px; font-weight:700; color:#7a5a44; letter-spacing:2px; }
+  .idiom-py{ font-size:13px; color:#b08a6a; margin:2px 0 8px; }
+  .idiom-mean{ font-size:14px; color:#6b5b4d; line-height:1.6; }
+  .idiom-tip{ font-size:13px; color:#c08a5a; margin-top:8px; }
+  .monthly-card{ margin-top:14px; background:#f3f9f4; border:1px solid #cfe6d6; border-radius:16px; padding:16px; }
+  .monthly-title{ font-size:15px; font-weight:700; color:#3f7a5a; margin-bottom:6px; }
+  .monthly-intro{ font-size:13.5px; color:#5b6b62; line-height:1.7; margin-bottom:12px; }
+  .monthly-quiz{ display:flex; flex-direction:column; gap:14px; }
+  .quiz-qtext{ font-size:14px; color:#4a5a52; font-weight:600; margin-bottom:8px; }
+  .quiz-opts{ display:flex; flex-wrap:wrap; gap:8px; }
+  .quiz-opt{ font-size:13px; color:#4a5a52; background:#fff; border:1px solid #cfe6d6; border-radius:12px; padding:8px 14px; cursor:pointer; transition:.15s; }
+  .quiz-opt:hover{ background:#e8f5ec; }
+  .quiz-opt.opt-ok{ background:#7bc08a; color:#fff; border-color:#7bc08a; }
+  .quiz-opt.opt-no{ background:#f4b6b6; color:#fff; border-color:#f4b6b6; }
+  .quiz-opt.opt-disabled{ opacity:.55; pointer-events:none; }
+  .quiz-fb{ font-size:12.5px; margin-top:6px; min-height:16px; }
+  .quiz-box{ margin-top:16px; border-top:1px dashed #e6d3bd; padding-top:14px; }
+  .quiz-title{ font-size:14px; color:#b07b4f; font-weight:600; margin-bottom:10px; }
+  .calc-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px 14px; }
+  .calc-item{ display:flex; align-items:center; gap:6px; font-size:15px; color:#5a4a3c; }
+  .calc-no{ color:#b07b4f; width:18px; flex:none; }
+  .calc-q{ white-space:nowrap; }
+  .calc-in{ width:62px; text-align:center; font-size:15px; padding:4px 2px; border:1px solid #e0cdb6; border-radius:8px; background:#fffdf9; }
+  .calc-in.c-ok{ background:#e6f6ec; border-color:#7cc59a; }
+  .calc-in.c-no{ background:#fdecec; border-color:#e6a3a3; }
+  .fb-ok{ color:#3f9d5e; }
+  .fb-no{ color:#d98181; }
+
+  /* ===== 手机底部导航（窄屏显示） ===== */
+  .bottom-nav{ display:none; }
+  @media (max-width: 760px){
+    body{ flex-direction:column; height:auto; min-height:100vh; overflow:auto; }
+    .sidebar{ display:none; }
+    .main{ height:auto; }
+    .topbar{ position:sticky; top:0; z-index:5; height:54px; min-height:54px; padding:0 16px;
+             background:rgba(255,253,250,.92); backdrop-filter:blur(6px); }
+    .topbar h2{ font-size:17px; }
+    .topbar .date{ font-size:11px; }
+    .content{ padding:16px 14px 88px; }
+    .hero{ padding:20px; border-radius:22px; gap:14px; }
+    .hero .big{ font-size:28px; }
+    .hero .tip{ font-size:15px; }
+    .grid2{ grid-template-columns:1fr; gap:14px; }
+    .card{ padding:16px; border-radius:18px; }
+    .section-title{ font-size:15px; }
+    .stat{ min-width:88px; padding:12px 8px; }
+    .stat .num{ font-size:22px; }
+    .learn-head h3{ font-size:17px; }
+    .btn{ padding:12px 18px; font-size:15px }
+    .cal .cell{ font-size:9px; }
+    .bottom-nav{
+      display:flex; position:fixed; left:0; right:0; bottom:0; z-index:20;
+      background:rgba(255,253,250,.96); backdrop-filter:blur(8px);
+      border-top:1px solid var(--line);
+      padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+      justify-content:space-around;
+    }
+    .bottom-nav .bn{
+      position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+      padding:6px 2px; border-radius:12px; cursor:pointer; color:#a79c90; font-size:11px;
+      border:none; background:transparent; -webkit-tap-highlight-color:transparent;
+    }
+    .bottom-nav .bn .ico{ font-size:20px; line-height:1; }
+    .bottom-nav .bn.active{ color:#e08a5d; background:#fdf0e6; }
+    .bottom-nav .bn .dot{ position:absolute; top:5px; right:50%; margin-right:-15px;
+      width:7px; height:7px; border-radius:50%; background:var(--mint); display:none; }
+    .bottom-nav .bn.done-today .dot{ display:block; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">🍲</div>
+    <h1>锅仔要加油</h1>
+    <p>专属学习工作台</p>
+  </div>
+  <nav class="nav" id="nav">
+    <div class="nav-item active" data-panel="home"><span class="ico">🏠</span><span>首页</span><span class="dot"></span></div>
+    <div class="nav-item" data-panel="chinese"><span class="ico">📖</span><span>语文每日学</span><span class="dot" id="dot-chinese"></span></div>
+    <div class="nav-item" data-panel="math"><span class="ico">➕</span><span>数学每日学</span><span class="dot" id="dot-math"></span></div>
+    <div class="nav-item" data-panel="english"><span class="ico">🔤</span><span>英语每日学</span><span class="dot" id="dot-english"></span></div>
+    <div class="nav-item" data-panel="history"><span class="ico">📜</span><span>历史小故事</span><span class="dot" id="dot-history"></span></div>
+    <div class="nav-item" data-panel="piano"><span class="ico">🎹</span><span>钢琴练习</span><span class="dot" id="dot-piano"></span></div>
+  </nav>
+  <div class="foot">数据保存在本机浏览器<br>每天进步一点点 🌱</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h2 id="panelTitle">锅仔要加油</h2>
+    <span class="date" id="todayDate"></span>
+  </div>
+  <div class="content">
+
+    <!-- 首页 -->
+    <section class="panel active" id="panel-home">
+      <div class="hero">
+        <div class="big">🌟</div>
+        <div class="tip" id="dailyTip">锅仔，今天也要加油呀！</div>
+      </div>
+
+      <div class="cheer" id="cheer">🎉 太棒啦！今天的 5 项学习都完成啦，锅仔最厉害！</div>
+
+      <div class="grid2">
+        <div>
+          <div class="section-title"><span class="bar"></span>今日学习任务</div>
+          <div id="todayTasks"></div>
+          <p class="mini">每项学习 5–10 分钟，完成后点亮小圆圈 ✅</p>
+        </div>
+        <div>
+          <div class="section-title"><span class="bar" style="background:var(--mint)"></span>学习小档案</div>
+          <div class="stats">
+            <div class="stat"><div class="num" id="stTotal">0</div><div class="lbl">累计学习天数</div></div>
+            <div class="stat"><div class="num" id="stStreak">0</div><div class="lbl">连续打卡天数</div></div>
+            <div class="stat"><div class="num" id="stAll">0</div><div class="lbl">累计完成次数</div></div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="section-title" style="margin:0 0 12px"><span class="bar" style="background:var(--sky)"></span>每日完成情况（近 6 周）</div>
+            <div class="cal" id="cal"></div>
+            <div class="cal-legend">
+              <span><i style="background:#f3ece2"></i>未学</span>
+              <span><i style="background:#d9efe2"></i>1–2 项</span>
+              <span><i style="background:#b6e2cd"></i>3–4 项</span>
+              <span><i style="background:#8fd0b5"></i>全完成</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin:0 0 12px"><span class="bar" style="background:var(--lilac)"></span>各科目累计完成次数</div>
+        <div class="stats" id="subjStats"></div>
+      </div>
+    </section>
+
+    <!-- 语文 -->
+    <section class="panel" id="panel-chinese">
+      <div class="learn-head">
+        <h3>📖 语文每日学习</h3>
+        <span class="pill" id="pill-chinese">今日未学</span>
+        <span class="pill" id="dur-chinese">约 8 分钟</span>
+      </div>
+      <div class="card">
+        <h4 id="cnTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="learn-body" id="cnBody"></div>
+        <div class="placeholder-note" id="cnNote"></div>
+        <div class="idiom-card" id="cnIdiom"></div>
+        <div class="monthly-card" id="cnMonthly"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-chinese" onclick="markDone('chinese')">✅ 完成今日语文学习</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-chinese">🎈 今日语文学习已完成，锅仔真棒！明天会有新内容哦。</div>
+    </section>
+
+    <!-- 数学 -->
+    <section class="panel" id="panel-math">
+      <div class="learn-head">
+        <h3>➕ 数学每日学习</h3>
+        <span class="pill" id="pill-math">今日未学</span>
+        <span class="pill" id="dur-math">约 8 分钟</span>
+      </div>
+      <div class="card">
+        <h4 id="mtTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="learn-body" id="mtBody"></div>
+        <div class="placeholder-note" id="mtNote"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="learn-head" style="margin-bottom:8px">
+          <h4 style="font-size:16px;color:#6b5b4d;margin:0">📝 今日计算闯关（50 道 · 百以内加减法 · 每天更新）</h4>
+          <span class="pill" id="mathDatePill"></span>
+        </div>
+        <div class="mini" id="mathScore" style="margin-bottom:8px;color:#b07b4f"></div>
+        <div class="mini" id="mathProgress" style="margin-bottom:8px;color:#8a7a6c;font-weight:600"></div>
+        <div class="calc-grid" id="calcGrid"></div>
+        <div class="row" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="checkDailyMath()">✅ 批改</button>
+          <button class="btn btn-soft" onclick="showDailyMathAns()">👀 看答案</button>
+          <button class="btn btn-soft" onclick="genDailyMathForce()">🔄 换一批（额外练习）</button>
+        </div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-math" onclick="markDone('math')">✅ 完成今日数学学习</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-math">🎈 今日数学学习已完成，继续保持！</div>
+    </section>
+
+    <!-- 英语 -->
+    <section class="panel" id="panel-english">
+      <div class="learn-head">
+        <h3>🔤 英语每日学习</h3>
+        <span class="pill" id="pill-english">今日未学</span>
+        <span class="pill" id="dur-english">约 10 分钟</span>
+      </div>
+      <div class="card">
+        <h4 id="enTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="learn-body" id="enBody"></div>
+        <div style="margin-top:14px">
+          <h4 style="font-size:14px;color:#b07b4f">🌟 今日单词</h4>
+          <div id="enWords"></div>
+        </div>
+        <div style="margin-top:12px">
+          <h4 style="font-size:14px;color:#b07b4f">💬 口语小对话练习</h4>
+          <div class="dialog" id="enDialog"></div>
+        </div>
+        <div class="placeholder-note" id="enNote"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-english" onclick="markDone('english')">✅ 完成今日英语学习</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-english">🎈 今日英语学习已完成，Great job 锅仔！</div>
+    </section>
+
+    <!-- 历史 -->
+    <section class="panel" id="panel-history">
+      <div class="learn-head">
+        <h3>📜 历史小故事</h3>
+        <span class="pill" id="pill-history">今日未看</span>
+      </div>
+      <div class="card">
+        <h4 id="hiTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="learn-body" id="hiBody"></div>
+        <div class="placeholder-note" id="hiNote"></div>
+        <div class="quiz-box" id="hiQuiz"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-history" onclick="markDone('history')">✅ 看完啦</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-history">🎈 今日历史小故事已读完，锅仔知道得更多啦！</div>
+    </section>
+
+    <!-- 钢琴 -->
+    <section class="panel" id="panel-piano">
+      <div class="learn-head">
+        <h3>🎹 钢琴练习</h3>
+        <span class="pill" id="pill-piano">今日未练</span>
+        <span class="pill" id="ptype-piano"></span>
+      </div>
+      <div class="card">
+        <h4 id="piTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="learn-body" id="piBody"></div>
+        <div class="video-box" id="piVideo">🎬 配套练习视频：待添加（家长可在内容库填入视频链接）</div>
+        <div class="placeholder-note" id="piNote"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-piano" onclick="markDone('piano')">✅ 完成今日练习</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-piano">🎈 今日钢琴练习完成，锅仔的小手越来越灵巧啦！</div>
+    </section>
+
+  </div>
+</main>
+
+<nav class="bottom-nav" id="bottomNav">
+  <div class="bn active" data-panel="home"><span class="ico">🏠</span>首页</div>
+  <div class="bn" data-panel="chinese"><span class="ico">📖</span>语文<span class="dot" id="bdot-chinese"></span></div>
+  <div class="bn" data-panel="math"><span class="ico">➕</span>数学<span class="dot" id="bdot-math"></span></div>
+  <div class="bn" data-panel="english"><span class="ico">🔤</span>英语<span class="dot" id="bdot-english"></span></div>
+  <div class="bn" data-panel="history"><span class="ico">📜</span>历史<span class="dot" id="bdot-history"></span></div>
+  <div class="bn" data-panel="piano"><span class="ico">🎹</span>钢琴<span class="dot" id="bdot-piano"></span></div>
+</nav>
+
+<script>
+/* =========================================================
+   内容库（真实内容 · 幼儿园升一年级，幼小衔接为主，不含四年级内容）
+   —— 系统按日期自动轮换推送，每天一条，循环使用。
+   —— 想增减内容，直接改动下面各数组即可。
+   ========================================================= */
+const CONTENT = {
+  tips: [
+    "锅仔，今天也要加油呀！慢慢来，你比昨天的自己更棒了 🌟",
+    "学习就像小树苗，每天浇一点点水，就会悄悄长大 🌱",
+    "不用和别人比，只要今天的你比昨天进步一点点，就超厉害啦 💛",
+    "累了就休息一下，喝口水，深呼吸，锅仔最会照顾自己啦 🍵",
+    "每一个学会的小知识，都是你脑袋里亮起的一颗小星星 ✨",
+    "遇到困难别着急，慢慢想，锅仔的小脑瓜可聪明啦 🧠",
+    "今天也要开开心心学习，笑着长大哦 😊"
+  ],
+  chinese: [
+    { title:"拼音总复习 · 所有拼音一起练", dur:"约 10 分钟",
+      body:"把学过的拼音都复习一遍，能读准、能分清就超棒啦！\n\n🌟 6 个单韵母：a o e i u ü（张大嘴 a、圆圆嘴 o、扁扁嘴 e、牙齿对齐 i、小圆嘴 u、噘嘴 ü）\n🌟 23 个声母：b p m f d t n l g k h j q x zh ch sh r z c s y w\n🌟 复韵母：ai ei ui ao ou iu ie üe er（er 是特殊韵母，不拼声母）\n🌟 前鼻韵母：an en in un ün；后鼻韵母：ang eng ing ong\n🌟 16 个整体认读音节：zhi chi shi ri zi ci si yi wu yu ye yue yuan yin yun ying（不用拼，直接读出来）\n🌟 四个声调：一声平、二声扬、三声拐弯、四声降。\n\n练一练：读出 bà、mā、hǎo、xiǎo、yǔ，再自己挑 3 个拼音读给爸爸妈妈听。",
+      note:"全部读完有点多，分两天慢慢复习也可以哦～",
+      idiom:{ word:"一心一意", pinyin:"yī xīn yī yì", meaning:"做事情很专心，一点儿也不分心。", tip:"锅仔今天搭积木、画画都可以一心一意哦～" } },
+    { title:"认识汉字「日」和「月」", dur:"约 8 分钟",
+      body:"太阳出来就是「日」，晚上的月亮是「月」。组词：日子、日月、月光。伸出手指，在桌上把这两个字各写 3 遍吧。",
+      note:"写完可以贴在家里天天见。",
+      idiom:{ word:"守株待兔", pinyin:"shǒu zhū dài tù", meaning:"不能光等着好事自己送上门，要自己努力去做。", tip:"想学会本领，得自己天天练，不能干等呀～" } },
+    { title:"古诗《静夜思》", dur:"约 8 分钟",
+      body:"唐代李白写的：床前明月光，疑是地上霜。举头望明月，低头思故乡。跟着念 2 遍，想一想：诗里的人抬头看见了什么，又在想念谁？",
+      note:"配上自己画的小图更好记。",
+      idiom:{ word:"画蛇添足", pinyin:"huà shé tiān zú", meaning:"多做了不该做的事，反而把事情弄糟了。", tip:"做事刚刚好就行，不用画蛇添脚～" } },
+    { title:"四个声调小儿歌", dur:"约 8 分钟",
+      body:"一声平，二声扬，三声拐弯，四声降。用 mā（妈）má（麻）mǎ（马）mà（骂）体会四个声调的不同。你也来试着读一读！",
+      note:"用熟悉的字练声调最有趣。",
+      idiom:{ word:"亡羊补牢", pinyin:"wáng yáng bǔ láo", meaning:"出了错马上改正，还不算晚。", tip:"写错字擦掉重写，就是“亡羊补牢”呀～" } },
+    { title:"偏旁「氵」三点水", dur:"约 8 分钟",
+      body:"和水有关的字，很多都带着三点水：河、海、洗、泳。说一说，你还能想到 3 个带三点水的字吗？",
+      note:"散步时认认路牌上的字。",
+      idiom:{ word:"拔苗助长", pinyin:"bá miáo zhù zhǎng", meaning:"太着急反而帮了倒忙，事情要慢慢来。", tip:"学习也像小苗，慢慢长才结实～" } },
+    { title:"量词搭搭乐", dur:"约 8 分钟",
+      body:"一（只）小猫、一（朵）小花、一（条）小鱼、一（本）书。下面这些该填什么量词呢：一__牛、一__云、一__笔？",
+      note:"生活中随时练量词。",
+      idiom:{ word:"狐假虎威", pinyin:"hú jiǎ hǔ wēi", meaning:"借别人的威风吓唬人，并不是真本事。", tip:"锅仔要靠自己的本事，不靠虚张声势～" } },
+    { title:"儿歌识字《小雨点》", dur:"约 8 分钟",
+      body:"小雨点，沙沙沙，落在花园里，花儿乐得张嘴巴。圈出你认识的汉字，再读给爸爸妈妈听一听。",
+      note:"边读边做动作更有趣。",
+      idiom:{ word:"画龙点睛", pinyin:"huà lóng diǎn jīng", meaning:"在最重要的地方加一笔，让整体活起来；比喻最关键的那一下。", tip:"认真听讲，就是给学习“画龙点睛”～" } },
+  ],
+  chinese_monthly: [
+    { title:"1月 · 拼音启蒙月",
+      intro:"这个月我们认识了三个拼音宝宝：a、o、e。张大嘴巴 a a a，圆圆嘴巴 o o o，读准口型最重要哦。",
+      quiz:[ {q:"下面哪个是单韵母？",options:["a","b","p"],a:0},
+             {q:"读“妈(mā)”字时，是第几声？",options:["第一声","第二声","第三声"],a:0},
+             {q:"“日”的意思最接近？",options:["太阳","月亮","星星"],a:0} ] },
+    { title:"2月 · 汉字乐园",
+      intro:"太阳出来是“日”，晚上天上挂的是“月”。多认一个字，就多认识一个小世界。",
+      quiz:[ {q:"晚上挂在天上的叫什么？",options:["日","月","水"],a:1},
+             {q:"下面哪个字带三点水？",options:["河","明","听"],a:0},
+             {q:"“日月”里哪个代表白天？",options:["日","月","云"],a:0} ] },
+    { title:"3月 · 古诗初读",
+      intro:"《静夜思》是唐代李白写的。抬头看见明月，低头想起了远方的家，真温柔的一首诗。",
+      quiz:[ {q:"《静夜思》的作者是谁？",options:["李白","杜甫","王维"],a:0},
+             {q:"诗中“低头思故乡”，他在想念？",options:["故乡","午饭","睡觉"],a:0},
+             {q:"“床前明月光”写的是什么时间？",options:["晚上","早上","中午"],a:0} ] },
+    { title:"4月 · 声调小儿歌",
+      intro:"一声平、二声扬、三声拐弯、四声降。读准声调，别人才能听懂你在说什么。",
+      quiz:[ {q:"“mǎ（马）”是第几声？",options:["第一声","第三声","第四声"],a:1},
+             {q:"一声的特点是？",options:["平","扬","降"],a:0},
+             {q:"“mà（骂）”是第几声？",options:["第二声","第三声","第四声"],a:2} ] },
+    { title:"5月 · 偏旁识字",
+      intro:"和水有关的字常带三点水：河、海、洗、泳。认偏旁，能一下子记住一串字。",
+      quiz:[ {q:"和水有关的字常带什么偏旁？",options:["氵","木","日"],a:0},
+             {q:"下面哪个字带三点水？",options:["海","林","星"],a:0},
+             {q:"“洗”字为什么带三点水？",options:["和水有关","和树有关","和太阳有关"],a:0} ] },
+    { title:"6月 · 量词练习",
+      intro:"小猫用“只”、小花用“朵”、小鱼用“条”、书用“本”。不同的东西，要配不同的量词。",
+      quiz:[ {q:"一（ ）小猫",options:["只","条","朵"],a:0},
+             {q:"一（ ）书",options:["本","朵","条"],a:0},
+             {q:"一（ ）小鱼",options:["条","只","本"],a:0} ] },
+    { title:"7月 · 成语故事",
+      intro:"成语是四个字的小故事。一心一意、守株待兔、画蛇添足……每个都藏着道理。",
+      quiz:[ {q:"“一心一意”的意思是？",options:["很专心","很马虎","很着急"],a:0},
+             {q:"“守株待兔”告诉我们？",options:["要自己努力","坐着等兔子","不用吃饭"],a:0},
+             {q:"“画蛇添足”是说？",options:["多此一举弄糟了","画得很好","蛇有脚"],a:0} ] },
+    { title:"8月 · 儿歌识字",
+      intro:"《小雨点》里小雨沙沙沙，落在花园里，花儿乐得张嘴巴。边读边做动作更好记。",
+      quiz:[ {q:"小雨点落在哪里？",options:["花园里","学校里","天上"],a:0},
+             {q:"儿歌里小雨点发出什么声音？",options:["沙沙沙","哗哗哗","轰隆隆"],a:0},
+             {q:"圈出认识的汉字，该读给谁听？",options:["爸爸妈妈","小猫","大树"],a:0} ] },
+    { title:"9月 · 复习巩固",
+      intro:"亡羊补牢、拔苗助长、狐假虎威，这些成语教我们做事别着急、要靠真本事。",
+      quiz:[ {q:"“亡羊补牢”告诉我们？",options:["出错要马上改","羊丢了没事","不用修圈"],a:0},
+             {q:"“拔苗助长”是说？",options:["太急反而坏事","苗长得快","要拔草"],a:0},
+             {q:"“狐假虎威”里谁借了别人的威风？",options:["狐狸","老虎","兔子"],a:0} ] },
+    { title:"10月 · 综合练习一",
+      intro:"画龙点睛是最关键的一笔；读“花”字，声母是 h。把学过的字串起来，越来越厉害。",
+      quiz:[ {q:"“画龙点睛”比喻？",options:["最关键的一下","画一条龙","龙的眼睛"],a:0},
+             {q:"“狐假虎威”里谁真的有本事？",options:["老虎","狐狸","兔子"],a:0},
+             {q:"读“花”字，声母是哪个？",options:["h","a","u"],a:0} ] },
+    { title:"11月 · 综合练习二",
+      intro:"日和太阳有关，月和夜晚有关；“朵”常配花。多观察，字就住进了脑子里。",
+      quiz:[ {q:"下面哪个字和太阳有关？",options:["日","水","木"],a:0},
+             {q:"“朵”通常和什么搭配？",options:["花","书","鱼"],a:0},
+             {q:"“思故乡”的“思”意思是？",options:["想念","算数","吃饭"],a:0} ] },
+    { title:"12月 · 年度小结",
+      intro:"一年有十二个月，我们学了拼音、汉字、古诗、成语和儿歌。每天坚持一点点，锅仔最棒！",
+      quiz:[ {q:"一年有几个月？",options:["12","10","7"],a:0},
+             {q:"学语文怎样才棒？",options:["每天坚持","只学一天","不用学"],a:0},
+             {q:"哪个成语说“专心”？",options:["一心一意","画蛇添足","狐假虎威"],a:0} ] }
+  ],
+  math: [
+    { title:"百以内加法（不进位）", dur:"约 8 分钟",
+      body:"23 + 15 = ？先加个位 3+5=8，再加十位 20+10=30，合起来就是 38。练一练：34+21、56+12、41+37 各等于多少？",
+      note:"用计数器或百位表更直观。" },
+    { title:"百以内减法（不退位）", dur:"约 8 分钟",
+      body:"47 − 23 = ？个位 7−3=4，十位 40−20=20，合起来就是 24。练一练：68−14、85−32、96−51 各等于多少？",
+      note:"画图或计数器能帮助理解。" },
+    { title:"比大小（百以内）", dur:"约 8 分钟",
+      body:"56 和 43，谁更大？十位 5 比 4 大，所以 56 更大。用 > < = 连一连：56○43、90○90、27○61。大口永远朝大数哦！",
+      note:"先比十位，十位一样再比个位。" },
+    { title:"认识图形", dur:"约 8 分钟",
+      body:"圆圆的是圆形，方方的是正方形，长长的是长方形，尖尖的是三角形。在家里找出这 4 种形状，各找一个吧！",
+      note:"饼干、书本都是好例子。" },
+    { title:"百以内进位加法", dur:"约 8 分钟",
+      body:"38 + 25 = ？个位 8+5=13 写 3 进 1，十位 30+20 再加进位的 10 得 60，合起来 63。练一练：46+27、59+18、67+25。",
+      note:"多用凑十法，算得又快又准～" },
+    { title:"百以内退位减法", dur:"约 8 分钟",
+      body:"42 − 18 = ？个位 2 减 8 不够，向十位借 1 当 10，12−8=4；十位 4 被借走 1 剩 3，3−1=2，结果是 24。练一练：53−27、61−39、75−48。",
+      note:"借来的 1 要记得从十位减掉哦～" },
+    { title:"百以内计算·加减闯关", dur:"约 10 分钟",
+      body:"来一场百以内计算小闯关！先自己算，再揭晓答案：\n1) 23 + 45 = ?\n2) 68 − 35 = ?\n3) 47 + 28 = ?（进位）\n4) 81 − 26 = ?（退位）\n5) 54 + 19 = ?\n6) 90 − 47 = ?\n答案：68、33、75、55、73、43。全对就给自己贴一朵小红花🌺",
+      note:"写好竖式，进位退位别忘标记哦～" },
+    { title:"百以内计算·连加连减与混合", dur:"约 10 分钟",
+      body:"试试连加连减和加减混合，一步步来：\n1) 12 + 25 + 30 = ?\n2) 80 − 20 − 15 = ?\n3) 45 + 17 − 20 = ?\n4) 100 − 36 + 8 = ?\n答案：67、45、42、72。先算前面再算后面，不慌不忙最稳～",
+      note:"可以先用手指或计数器帮忙。" },
+    { title:"认识整点", dur:"约 8 分钟",
+      body:"分针指向 12、时针指向 7，就是 7 点（7:00）。在纸上画出 3 点钟的时针和分针，再画出你睡觉和起床的时间。",
+      note:"做一张自己的作息表。" },
+    { title:"分类与统计", dur:"约 8 分钟",
+      body:"把一堆积木按颜色分成两堆，数一数每堆各有几个，说说哪一堆更多。这就是最简单的统计啦！",
+      note:"整理玩具时就能练。" },
+    { title:"思维题·找规律填数", dur:"约 8 分钟",
+      body:"看规律，填下一个：2、4、6、8、( ? )。每一格都比前一个多 2，所以是 10。再试：1、3、5、7、( ? ) = 9。你还能自己出一题吗？",
+      note:"先找出‘每次加几或减几’的秘密。" },
+    { title:"思维题·等量代换", dur:"约 8 分钟",
+      body:"🍎 = 2，🍌 = 3，那么 🍎 + 🍌 = ？把图片换成数字：2 + 3 = 5。再来一题：🐱 = 4，🐶 = 🐱 + 1，🐶 是几？( 5 )",
+      note:"把图形先‘翻译’成数字再算。" },
+    { title:"思维题·谁是第一名", dur:"约 8 分钟",
+      body:"三只小动物赛跑：小兔不是第一，小狗在小猫前面，小猫不是最后。想一想，谁第一、谁第二、谁第三？先列出可能，再一个个排除。",
+      note:"用排除法，把不可能的划掉。" },
+    { title:"思维题·数一数与移一移", dur:"约 8 分钟",
+      body:"数一数：有 3 个△和 2 个○，一共几个图形？( 5 ) 移动火柴：把‘十’字移动一根变成‘T’形，你能想到几种？动手试一试！",
+      note:"先数清楚，再动手摆。" }
+  ],
+  english: [
+    { title:"Greetings 打招呼", dur:"约 10 分钟",
+      body:"今日主题：和朋友打招呼",
+      words:[ {w:"hello",p:"/həˈləʊ/",m:"你好"},{w:"hi",p:"/haɪ/",m:"嗨"},{w:"good",p:"/ɡʊd/",m:"好的"},{w:"morning",p:"/ˈmɔːnɪŋ/",m:"早晨"} ],
+      sentence:"Good morning! 早上好！",
+      dialog:[ {q:"Bot: Hello! What is your name?", a:"I am Guozai."}, {q:"Bot: Good morning!", a:"Good morning!"} ],
+      note:"每天大声读三遍，记得更牢。" },
+    { title:"Colors 颜色", dur:"约 10 分钟",
+      body:"今日主题：认识颜色",
+      words:[ {w:"red",p:"/red/",m:"红色"},{w:"blue",p:"/bluː/",m:"蓝色"},{w:"yellow",p:"/ˈjeləʊ/",m:"黄色"},{w:"green",p:"/ɡriːn/",m:"绿色"} ],
+      sentence:"I like red. 我喜欢红色。",
+      dialog:[ {q:"Bot: What color is the sky?", a:"The sky is blue."} ],
+      note:"在家里找一找各种颜色。" },
+    { title:"Numbers 1-5 数字", dur:"约 10 分钟",
+      body:"今日主题：数字一到五",
+      words:[ {w:"one",p:"/wʌn/",m:"一"},{w:"two",p:"/tuː/",m:"二"},{w:"three",p:"/θriː/",m:"三"},{w:"four",p:"/fɔː/",m:"四"},{w:"five",p:"/faɪv/",m:"五"} ],
+      sentence:"I have three apples. 我有三个苹果。",
+      dialog:[ {q:"Bot: How many fingers?", a:"Five!"} ],
+      note:"边数手指边说单词。" },
+    { title:"Animals 动物", dur:"约 10 分钟",
+      body:"今日主题：可爱动物",
+      words:[ {w:"cat",p:"/kæt/",m:"猫"},{w:"dog",p:"/dɒɡ/",m:"狗"},{w:"fish",p:"/fɪʃ/",m:"鱼"},{w:"bird",p:"/bɜːd/",m:"鸟"} ],
+      sentence:"I see a cat. 我看见一只猫。",
+      dialog:[ {q:"Bot: What do you like?", a:"I like dogs."} ],
+      note:"模仿小动物叫声更有趣。" },
+    { title:"Food 食物", dur:"约 10 分钟",
+      body:"今日主题：好吃的食物",
+      words:[ {w:"apple",p:"/ˈæpl/",m:"苹果"},{w:"egg",p:"/eɡ/",m:"鸡蛋"},{w:"milk",p:"/mɪlk/",m:"牛奶"},{w:"rice",p:"/raɪs/",m:"米饭"} ],
+      sentence:"I eat an apple. 我吃一个苹果。",
+      dialog:[ {q:"Bot: Are you hungry?", a:"Yes, I am."} ],
+      note:"边吃边说英语更自然。" },
+    { title:"Family 家人", dur:"约 10 分钟",
+      body:"今日主题：亲爱的家人",
+      words:[ {w:"mom",p:"/mɒm/",m:"妈妈"},{w:"dad",p:"/dæd/",m:"爸爸"},{w:"baby",p:"/ˈbeɪbi/",m:"宝宝"},{w:"love",p:"/lʌv/",m:"爱"} ],
+      sentence:"I love mom and dad. 我爱爸爸妈妈。",
+      dialog:[ {q:"Bot: Who do you love?", a:"I love my family."} ],
+      note:"抱着爸妈说一句试试。" },
+    { title:"Actions 动作", dur:"约 10 分钟",
+      body:"今日主题：我会做的事",
+      words:[ {w:"run",p:"/rʌn/",m:"跑"},{w:"jump",p:"/dʒʌmp/",m:"跳"},{w:"sing",p:"/sɪŋ/",m:"唱"},{w:"read",p:"/riːd/",m:"读"} ],
+      sentence:"I can jump. 我会跳。",
+      dialog:[ {q:"Bot: What can you do?", a:"I can sing."} ],
+      note:"一边做动作一边说。" }
+  ],
+  history: [
+    { title:"司马光砸缸", dur:"约 5 分钟",
+      body:"古时候有个小朋友叫司马光。有一天，同伴掉进了大水缸里，别的孩子都吓跑了，司马光却搬起石头，咣当一声砸破水缸，水流出来，小伙伴得救了。\n\n小道理：遇到危险别慌张，多动脑筋就能想出好办法。",
+      note:"和爸妈演一演这个故事。",
+      quiz:[ {q:"小伙伴掉进大水缸，别的孩子怎么做了？",options:["吓跑了","砸破水缸","去找大人"],a:0},
+             {q:"司马光用什么救出了小伙伴？",options:["用石头砸破水缸","伸手把他拉出来","大声叫救命"],a:0} ] },
+    { title:"曹冲称象", dur:"约 5 分钟",
+      body:"曹操想知道大象有多重，可大象太大没法称。小曹冲说：把大象赶到船上，在船身齐水的地方画条线；再换成石头装船，装到线一样高，称一称石头的重量，就知道大象多重啦。\n\n小道理：聪明的办法，常常是把大难题变成小难题。",
+      note:"用积木和小碗试试看。",
+      quiz:[ {q:"曹冲把大象赶到哪里来称重量？",options:["船上","大秤上","大树上"],a:0},
+             {q:"曹冲用什么代替大象来称重量？",options:["石头","木头","河水"],a:0} ] },
+    { title:"孔融让梨", dur:"约 5 分钟",
+      body:"小孔融分梨，把大的让给哥哥和弟弟，自己拿最小的。大人问他为什么，他说：我年纪小，应该拿小的。\n\n小道理：懂得谦让的孩子，大家都会喜欢。",
+      note:"吃水果时也学学孔融。",
+      quiz:[ {q:"孔融把大的梨让给了谁？",options:["哥哥和弟弟","自己","妈妈"],a:0},
+             {q:"孔融为什么拿最小的梨？",options:["我年纪小，应该拿小的","他不爱吃梨","梨坏掉了"],a:0} ] },
+    { title:"匡衡凿壁借光", dur:"约 5 分钟",
+      body:"匡衡家里穷，买不起灯油。他发现邻居家的光从墙缝漏过来，就在墙上凿了个小洞，借着这点光读书。后来他成了很有学问的人。\n\n小道理：条件再难，也挡不住想学习的心。",
+      note:"珍惜我们现在的好条件。",
+      quiz:[ {q:"匡衡家里穷，买不起什么？",options:["灯油","书","桌子"],a:0},
+             {q:"匡衡借着什么光读书？",options:["邻居家漏过来的光","月光","太阳光"],a:0} ] },
+    { title:"大禹治水", dur:"约 5 分钟",
+      body:"洪水泛滥，大禹为了治水，三次路过家门都没有进去，一心一意挖河疏导洪水。十三年后，洪水终于被治好。\n\n小道理：有责任心、有耐心，再难的事也能做成。",
+      note:"做事情要坚持到底。",
+      quiz:[ {q:"大禹三次路过家门，都怎么做了？",options:["没有进去","进去吃饭","在里面睡觉"],a:0},
+             {q:"大禹用什么办法治水？",options:["挖河疏导洪水","用土堵住","不管它"],a:0} ] },
+    { title:"端午节的由来", dur:"约 5 分钟",
+      body:"很久以前，诗人屈原非常热爱自己的国家。后来他投进了汨罗江。百姓怕鱼虾伤害他，就往江里扔粽子，还划船去找他。这就是端午节吃粽子、赛龙舟的来历。\n\n小道理：我们的传统节日，藏着温暖的故事。",
+      note:"过节时讲给孩子听。",
+      quiz:[ {q:"端午节吃粽子、赛龙舟，是为了纪念谁？",options:["屈原","司马光","曹冲"],a:0},
+             {q:"屈原投进了哪条江？",options:["汨罗江","长江","黄河"],a:0} ] },
+    { title:"花木兰替父从军", dur:"约 5 分钟",
+      body:"北方打仗，父亲年老要被征去当兵。花木兰不忍心，就女扮男装，代替父亲上了战场。她勇敢又孝顺，立了不少功劳。\n\n小道理：爱家人、有勇气，女孩也能很了不起。",
+      note:"女孩男孩都能很勇敢。",
+      quiz:[ {q:"花木兰为什么替父亲上战场？",options:["父亲年老","她喜欢打仗","妈妈让她去"],a:0},
+             {q:"花木兰上战场时打扮成什么？",options:["男装","女装","大将军"],a:0} ] }
+  ],
+  piano: [
+    { title:"《小星星》变奏曲（莫扎特）", type:"古典", dur:"约 10 分钟",
+      body:"今天练习《小星星》主题的前 8 小节。要点：双手自然弯曲像握着小鸡蛋，手腕放松；用断奏轻轻落下，节奏平稳。先慢练，熟了再加快。",
+      video:"", note:"配套练习视频：家长可在 CONTENT.piano 的 video 字段填入视频链接。" },
+    { title:"《虫儿飞》", type:"流行", dur:"约 10 分钟",
+      body:"这是一首温柔的流行儿歌。先跟唱熟悉旋律，再只用右手把主旋律弹顺；注意每个音要连贯、轻柔。",
+      video:"", note:"每天 10 分钟，慢慢练，锅仔最棒！" },
+    { title:"《欢乐颂》（贝多芬）", type:"古典", dur:"约 10 分钟",
+      body:"练习左右手合奏。左手弹简单的分解和弦伴奏，右手弹旋律；注意两个声部音量要平衡，旋律稍突出。",
+      video:"", note:"先分手练熟再合手。" },
+    { title:"《童年》（罗大佑）", type:"流行", dur:"约 10 分钟",
+      body:"轻快摇摆的节奏是这首的魂。先打着拍子唱熟，再右手弹旋律、左手弹根音；保持轻松不要赶。",
+      video:"", note:"跟着原唱找感觉。" },
+    { title:"《致爱丽丝》（贝多芬·简化版）", type:"古典", dur:"约 10 分钟",
+      body:"慢速练习开头那段著名的主旋律，注意连奏（legato），音与音之间不要断开；左手伴奏轻轻托住。",
+      video:"", note:"慢练是王道。" },
+    { title:"《小幸运》", type:"流行", dur:"约 10 分钟",
+      body:"先练前奏的几个小节，分句慢练，把每个乐句连起来；注意歌词和旋律的呼吸感。",
+      video:"", note:"分句练习更轻松。" },
+    { title:"《卡农》（帕赫贝尔·简化版）", type:"古典", dur:"约 10 分钟",
+      body:"《卡农》是声部依次进入的。先分手练熟，再合手；感受后面进来的声部像在和你对话。",
+      video:"", note:"耐心一点，会越来越好听。" }
+  ]
+};
+
+/* ================= 存储 ================= */
+const KEY = 'guozai_workbench_v1';
+let DB = { checkins:{} };
+try{
+  const raw = localStorage.getItem(KEY);
+  if(raw){ const o = JSON.parse(raw); if(o && typeof o==='object') DB = o; }
+}catch(e){ /* 无痕模式/禁用存储时忽略，改用内存记录 */ }
+if(!DB.checkins || typeof DB.checkins!=='object') DB.checkins = {};
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); }
+  catch(e){ /* 存储不可用时不影响页面点击 */ }
+}
+
+const SUBJECTS = [
+  {key:'chinese', name:'语文', emoji:'📖'},
+  {key:'math',    name:'数学', emoji:'➕'},
+  {key:'english', name:'英语', emoji:'🔤'},
+  {key:'history', name:'历史', emoji:'📜'},
+  {key:'piano',   name:'钢琴', emoji:'🎹'}
+];
+
+function fmt(d){ return d.toISOString().slice(0,10); }
+function today(){ return fmt(new Date()); }
+function dayOfYear(){
+  const d = new Date(); const start = new Date(d.getFullYear(),0,0);
+  return Math.floor((d - start)/86400000);
+}
+function pick(arr){ return arr[dayOfYear() % arr.length]; }
+
+/* ================= 导航 ================= */
+const TITLES = {home:'锅仔要加油',chinese:'语文每日学',math:'数学每日学',english:'英语每日学',history:'历史小故事',piano:'钢琴练习'};
+/* 事件委托：无论元素何时渲染、是否被重绘，点击都有效 */
+document.addEventListener('click', function(ev){
+  const nav = ev.target.closest('.nav-item,[data-panel]');
+  if(nav && nav.dataset && nav.dataset.panel){
+    switchPanel(nav.dataset.panel);
+    return;
+  }
+  const act = ev.target.closest('[data-act]');
+  if(act){
+    const a = act.dataset.act;
+    if(a === 'done' && act.dataset.sub) markDone(act.dataset.sub);
+    else if(a === 'check-math') checkDailyMath();
+    else if(a === 'show-math-ans') showDailyMathAns();
+    else if(a === 'gen-math') genDailyMathForce();
+  }
+});
+function switchPanel(p){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(n=>n.classList.remove('active'));
+  const side=document.querySelector(`.nav-item[data-panel="${p}"]`);
+  if(side) side.classList.add('active');
+  const bn=document.querySelector(`.bottom-nav .bn[data-panel="${p}"]`);
+  if(bn) bn.classList.add('active');
+  document.getElementById('panel-'+p).classList.add('active');
+  document.getElementById('panelTitle').textContent = TITLES[p];
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goPanel(p){ switchPanel(p); }
+
+/* ================= 打卡 ================= */
+function isDone(sub){ const c=DB.checkins[today()]; return !!(c && c[sub]); }
+function markDone(sub){
+  if(isDone(sub)) return;
+  DB.checkins[today()] = DB.checkins[today()] || {};
+  DB.checkins[today()][sub] = true;
+  save();
+  refreshAll();
+}
+function dayCount(d){
+  const c = DB.checkins[fmt(d)]; if(!c) return 0;
+  return SUBJECTS.filter(s=>c[s.key]).length;
+}
+function dayHasAny(d){ return dayCount(d)>0; }
+
+/* ================= 渲染 ================= */
+function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function renderHome(){
+  document.getElementById('dailyTip').innerHTML = '锅仔，' + esc(pick(CONTENT.tips));
+  // 今日任务
+  const wrap = document.getElementById('todayTasks'); wrap.innerHTML='';
+  SUBJECTS.forEach(s=>{
+    const done = isDone(s.key);
+    const div = document.createElement('div');
+    div.className = 'task'+(done?' done':'');
+    div.innerHTML = `<div class="emoji">${s.emoji}</div>
+      <div class="meta"><div class="t">${s.name}每日学习</div><div class="s">${done?'已完成 ✓':'待完成 · 5–10 分钟'}</div></div>
+      <div class="chk" onclick="markDone('${s.key}')">${done?'✓':''}</div>`;
+    wrap.appendChild(div);
+  });
+  // 庆祝
+  const allDone = SUBJECTS.every(s=>isDone(s.key));
+  document.getElementById('cheer').classList.toggle('show', allDone);
+
+  // 统计
+  const days = Object.keys(DB.checkins).filter(k=>dayHasAny(new Date(k)));
+  document.getElementById('stTotal').textContent = days.length;
+  document.getElementById('stAll').textContent = SUBJECTS.reduce((s,x)=>s+days.filter(k=>DB.checkins[k][x.key]).length,0);
+  // 连续天数
+  let streak=0; const d=new Date();
+  if(!isDone('chinese')&&!isDone('math')&&!isDone('english')&&!isDone('history')&&!isDone('piano')) d.setDate(d.getDate()-1);
+  while(dayHasAny(d)){ streak++; d.setDate(d.getDate()-1); }
+  document.getElementById('stStreak').textContent = streak;
+
+  // 日历 42 天
+  const cal=document.getElementById('cal'); cal.innerHTML='';
+  const todayD=new Date();
+  for(let i=41;i>=0;i--){
+    const dt=new Date(todayD); dt.setDate(dt.getDate()-i);
+    const n=dayCount(dt);
+    const lvl = n===0?0:(n<=2?1:(n<=4?2:3));
+    const c=document.createElement('div');
+    c.className='cell l'+lvl+(fmt(dt)===today()?' today':'');
+    c.title = fmt(dt)+' 完成 '+n+'/5';
+    c.textContent = dt.getDate();
+    cal.appendChild(c);
+  }
+
+  // 各科目累计
+  const ss=document.getElementById('subjStats'); ss.innerHTML='';
+  SUBJECTS.forEach(s=>{
+    const n = days.filter(k=>DB.checkins[k][s.key]).length;
+    const el=document.createElement('div'); el.className='stat';
+    el.innerHTML=`<div class="num">${n}</div><div class="lbl">${s.emoji} ${s.name}</div>`;
+    ss.appendChild(el);
+  });
+}
+
+function checkMonthly(btn, qi, oi, correct){
+  const fb = document.getElementById('mfb-'+qi);
+  if(fb.classList.contains('fb-ok')) return;            // 已答对，锁定本题
+  const opts = btn.parentElement.querySelectorAll('.quiz-opt');
+  opts.forEach(o=>o.classList.remove('opt-ok','opt-no'));
+  if(oi===correct){
+    btn.classList.add('opt-ok');
+    opts.forEach(o=>o.classList.add('opt-disabled'));
+    fb.textContent='✅ 答对啦，真棒！';
+    fb.className='quiz-fb fb-ok';
+  } else {
+    btn.classList.add('opt-no');
+    fb.textContent='❤️ 再想想看～';
+    fb.className='quiz-fb fb-no';
+  }
+}
+
+function checkHistory(btn, qi, oi, correct){
+  const fb = document.getElementById('hfb-'+qi);
+  if(fb.classList.contains('fb-ok')) return;            // 已答对，锁定本题
+  const opts = btn.parentElement.querySelectorAll('.quiz-opt');
+  opts.forEach(o=>o.classList.remove('opt-ok','opt-no'));
+  if(oi===correct){
+    btn.classList.add('opt-ok');
+    opts.forEach(o=>o.classList.add('opt-disabled'));
+    fb.textContent='✅ 答对啦，真棒！';
+    fb.className='quiz-fb fb-ok';
+  } else {
+    btn.classList.add('opt-no');
+    fb.textContent='❤️ 再想想看～';
+    fb.className='quiz-fb fb-no';
+  }
+}
+
+// ===== 每日计算 50 道（百以内加减法：含不进位/不退位/进位/退位）按日期生成，每天更新 =====
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function genDailyMathList(seed){
+  const rnd = mulberry32(seed);
+  const ri = (lo,hi)=> lo + Math.floor(rnd()*(hi-lo+1));
+  const list=[];
+  let guard=0;
+  // 题型分布：0=加法不进位 1=减法不退位 2=加法进位 3=减法退位
+  while(list.length<50 && guard++<20000){
+    const type = list.length % 4; // 均匀分布，4 种轮流
+    if(type===0){            // 加法不进位
+      const a = ri(10,89), b = ri(1, 99-a);
+      if((a%10)+(b%10) >= 10) continue;   // 排除进位
+      list.push({ q:`${a} + ${b}`, a:a+b });
+    } else if(type===1){     // 减法不退位
+      const a = ri(11,99), b = ri(1,a);
+      if((a%10) < (b%10)) continue;       // 排除退位
+      list.push({ q:`${a} - ${b}`, a:a-b });
+    } else if(type===2){     // 加法进位
+      const a = ri(11,98), b = ri(1, 99-a);
+      if((a%10)+(b%10) < 10) continue;    // 必须进位
+      list.push({ q:`${a} + ${b}`, a:a+b });
+    } else {                 // 减法退位
+      const a = ri(11,99), b = ri(1,a);
+      if((a%10) >= (b%10)) continue;      // 必须退位
+      list.push({ q:`${a} - ${b}`, a:a-b });
+    }
+  }
+  return list;
+}
+let dailyMathData=[], dailyMathDate='';
+function ensureDailyMath(){
+  const t=new Date();
+  const y=t.getFullYear(), m=t.getMonth()+1, d=t.getDate();
+  const key=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(dailyMathDate===key && dailyMathData.length) return; // 同一天已生成，不重置（保留已填答案）
+  renderDailyMathCore(y*10000 + m*100 + d, key);
+}
+function renderDailyMathCore(seed, key){
+  dailyMathData = genDailyMathList(seed);
+  dailyMathDate = key || '';
+  const grid=document.getElementById('calcGrid');
+  let h='';
+  dailyMathData.forEach((p,i)=>{
+    h += `<div class="calc-item"><span class="calc-no">${i+1}.</span>`
+       + `<span class="calc-q">${p.q} =</span>`
+       + `<input class="calc-in" type="number" inputmode="numeric" id="cmin-${i}" placeholder="?" oninput="updateMathProgress()" /></div>`;
+  });
+  grid.innerHTML=h;
+  document.getElementById('mathDatePill').textContent = (key||'') + ' 每日更新';
+  document.getElementById('mathScore').textContent='';
+  updateMathProgress();
+}
+function updateMathProgress(){
+  if(!dailyMathData.length) return;
+  let filled=0;
+  dailyMathData.forEach((p,i)=>{
+    const el=document.getElementById('cmin-'+i);
+    if(el && (el.value||'').trim()!=='') filled++;
+  });
+  const pe=document.getElementById('mathProgress');
+  if(pe) pe.textContent = `✏️ 已作答 ${filled} / ${dailyMathData.length} 题`;
+}
+function checkDailyMath(){
+  if(!dailyMathData.length) return;
+  let right=0;
+  dailyMathData.forEach((p,i)=>{
+    const el=document.getElementById('cmin-'+i);
+    const v=(el.value||'').trim();
+    if(v===''){ el.classList.remove('c-ok','c-no'); return; }
+    if(parseInt(v,10)===p.a){ el.classList.add('c-ok'); el.classList.remove('c-no'); right++; }
+    else { el.classList.add('c-no'); el.classList.remove('c-ok'); }
+  });
+  const total=dailyMathData.length;
+  const all=right===total;
+  document.getElementById('mathScore').textContent =
+    `🌟 批改结果：答对 ${right} / ${total} 题` + (all?'　全部正确，太棒啦！👏':'　继续加油～');
+  updateMathProgress();
+}
+function showDailyMathAns(){
+  dailyMathData.forEach((p,i)=>{ document.getElementById('cmin-'+i).value=p.a; });
+  updateMathProgress();
+}
+function genDailyMathForce(){
+  // 额外练习：换一批随机题（不影响“每天更新”的当日正式题）
+  renderDailyMathCore(Math.floor(Math.random()*1e9) ^ Date.now(), '额外练习');
+}
+
+function renderLearn(){
+  // 语文
+  const cn=pick(CONTENT.chinese);
+  document.getElementById('cnTitle').textContent=cn.title.replace('【待填充】','');
+  document.getElementById('cnBody').textContent=cn.body;
+  document.getElementById('cnNote').textContent='🔧 '+cn.note;
+  const idm=cn.idiom, idmEl=document.getElementById('cnIdiom');
+  if(idm&&idm.word){
+    let h=`<div class="idiom-badge">🌟 今日成语</div>
+      <div class="idiom-word">${esc(idm.word)}</div>
+      <div class="idiom-py">${esc(idm.pinyin||'')}</div>
+      <div class="idiom-mean"><b>意思：</b>${esc(idm.meaning||'')}</div>
+      <div class="idiom-tip">${esc(idm.tip||'')}</div>`;
+    idmEl.innerHTML=h;
+  } else { idmEl.innerHTML=''; }
+  document.getElementById('dur-chinese').textContent=cn.dur||'约 8 分钟';
+  setDone('chinese');
+  // 语文月度理解 + 选择题
+  const moIdx = new Date().getMonth() % CONTENT.chinese_monthly.length;
+  const mo = CONTENT.chinese_monthly[moIdx];
+  const moEl = document.getElementById('cnMonthly');
+  if(mo){
+    let h = `<div class="monthly-title">📅 ${esc(mo.title)}</div>
+      <div class="monthly-intro">${esc(mo.intro)}</div>
+      <div class="monthly-quiz">`;
+    mo.quiz.forEach((q,qi)=>{
+      h += `<div class="quiz-q"><div class="quiz-qtext">${qi+1}. ${esc(q.q)}</div><div class="quiz-opts">`;
+      q.options.forEach((o,oi)=>{
+        h += `<button class="quiz-opt" onclick="checkMonthly(this,${qi},${oi},${q.a})">${esc(o)}</button>`;
+      });
+      h += `</div><div class="quiz-fb" id="mfb-${qi}"></div></div>`;
+    });
+    h += `</div>`;
+    moEl.innerHTML = h;
+  } else { moEl.innerHTML=''; }
+  // 数学
+  const mt=pick(CONTENT.math);
+  document.getElementById('mtTitle').textContent=mt.title.replace('【待填充】','');
+  document.getElementById('mtBody').textContent=mt.body;
+  document.getElementById('mtNote').textContent='🔧 '+mt.note;
+  document.getElementById('dur-math').textContent=mt.dur||'约 8 分钟';
+  ensureDailyMath();
+  setDone('math');
+  // 英语
+  const en=pick(CONTENT.english);
+  document.getElementById('enTitle').textContent=en.title.replace('【待填充】','');
+  document.getElementById('enBody').textContent=(en.body||'')+(en.sentence?('\n\n💡 '+en.sentence):'');
+  document.getElementById('enNote').textContent='🔧 '+en.note;
+  document.getElementById('dur-english').textContent=en.dur||'约 10 分钟';
+  const ww=document.getElementById('enWords'); ww.innerHTML='';
+  (en.words||[]).forEach(w=>{
+    const d=document.createElement('div'); d.className='word-card';
+    d.innerHTML=`<div class="w">${esc(w.w)}</div><div class="p">${esc(w.p||'')}</div><div class="m">${esc(w.m||'')}</div>`;
+    ww.appendChild(d);
+  });
+  const dg=document.getElementById('enDialog'); dg.innerHTML='';
+  (en.dialog||[]).forEach(ex=>{
+    const line=document.createElement('div'); line.className='line bot';
+    line.innerHTML=`<div class="who">🤖 练习伙伴</div><div class="bubble">${esc(ex.q)}</div>
+      <div class="who" style="margin-top:8px">🍲 锅仔试着说</div><div class="bubble me">${esc(ex.a)}</div>`;
+    dg.appendChild(line);
+  });
+  if(!(en.dialog||[]).length){
+    const tip=document.createElement('div'); tip.className='mini';
+    tip.textContent='（本日对话练习占位：可在此加入人机互动小问题）';
+    dg.appendChild(tip);
+  }
+  setDone('english');
+  // 历史
+  const hi=pick(CONTENT.history);
+  document.getElementById('hiTitle').textContent=hi.title.replace('【待填充】','');
+  document.getElementById('hiBody').textContent=hi.body;
+  document.getElementById('hiNote').textContent='🔧 '+hi.note;
+  // 历史小测验
+  const hqEl=document.getElementById('hiQuiz');
+  if(hi.quiz&&hi.quiz.length){
+    let h='<div class="quiz-title">🤔 读完了，考考你（点一点选答案）</div>';
+    hi.quiz.forEach((q,qi)=>{
+      h+='<div class="quiz-q"><div class="quiz-qtext">'+(qi+1)+'. '+esc(q.q)+'</div><div class="quiz-opts">';
+      q.options.forEach((o,oi)=>{ h+='<button class="quiz-opt" onclick="checkHistory(this,'+qi+','+oi+','+q.a+')">'+esc(o)+'</button>'; });
+      h+='</div><div class="quiz-fb" id="hfb-'+qi+'"></div></div>';
+    });
+    hqEl.innerHTML=h;
+  } else { hqEl.innerHTML=''; }
+  setDone('history');
+  // 钢琴
+  const pi=pick(CONTENT.piano);
+  document.getElementById('piTitle').textContent=pi.title.replace('【待填充】','');
+  document.getElementById('piBody').textContent=pi.body;
+  document.getElementById('piNote').textContent='🔧 '+pi.note;
+  document.getElementById('ptype-piano').textContent=pi.type||'';
+  const vb=document.getElementById('piVideo');
+  if(pi.video){
+    vb.innerHTML='🎬 配套练习视频：<br><iframe src="'+esc(pi.video)+'" allowfullscreen></iframe>';
+  } else {
+    vb.innerHTML='🎬 配套练习视频：待添加（家长可在内容库填入视频链接）';
+  }
+  setDone('piano');
+}
+
+function setDone(sub){
+  const done=isDone(sub);
+  const pill=document.getElementById('pill-'+sub);
+  const btn=document.getElementById('btn-'+sub);
+  const banner=document.getElementById('done-'+sub);
+  const dot=document.getElementById('dot-'+sub);
+  if(pill){ pill.textContent = done?'今日已完成 ✓':'今日未学'; pill.classList.toggle('ok',done); }
+  if(btn){ btn.style.display = done?'none':'inline-block'; }
+  if(banner){ banner.classList.toggle('show',done); }
+  if(dot){ dot.parentElement.classList.toggle('done-today',done); }
+  const bn=document.querySelector(`.bottom-nav .bn[data-panel="${sub}"]`);
+  if(bn){ bn.classList.toggle('done-today',done); }
+}
+
+function refreshNavDots(){
+  SUBJECTS.forEach(s=>{
+    const dot=document.getElementById('dot-'+s.key);
+    if(dot) dot.parentElement.classList.toggle('done-today', isDone(s.key));
+    const bn=document.querySelector(`.bottom-nav .bn[data-panel="${s.key}"]`);
+    if(bn) bn.classList.toggle('done-today', isDone(s.key));
+  });
+}
+function refreshAll(){
+  /* 分段容错：某一块渲染出错也不影响其它功能和点击 */
+  try{ renderHome(); }catch(e){ console.error('renderHome', e); }
+  try{ renderLearn(); }catch(e){ console.error('renderLearn', e); }
+  try{ refreshNavDots(); }catch(e){ console.error('refreshNavDots', e); }
+}
+
+/* ================= 初始化 ================= */
+try{
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+}catch(e){ console.error('date', e); }
+refreshAll();
+
+/* 兜底：把函数挂到 window，确保内联 onclick 一定能找到 */
+window.markDone = markDone;
+window.goPanel = goPanel;
+window.checkDailyMath = checkDailyMath;
+window.showDailyMathAns = showDailyMathAns;
+window.genDailyMathForce = genDailyMathForce;
+window.updateMathProgress = updateMathProgress;
+window.checkMonthly = checkMonthly;
+window.checkHistory = checkHistory;
+</script>
+</body>
+</html>
