@@ -1,0 +1,19 @@
+{
+  "name": "锅仔要加油 · 专属学习工作台",
+  "short_name": "锅仔加油",
+  "description": "幼儿园升一年级小朋友的专属每日学习工作台",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7f2",
+  "theme_color": "#f7b89c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
