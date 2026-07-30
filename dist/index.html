@@ -195,6 +195,16 @@
   .calc-in{ width:62px; text-align:center; font-size:15px; padding:4px 2px; border:1px solid #e0cdb6; border-radius:8px; background:#fffdf9; }
   .calc-in.c-ok{ background:#e6f6ec; border-color:#7cc59a; }
   .calc-in.c-no{ background:#fdecec; border-color:#e6a3a3; }
+  .sight-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .sight-card{ border:1px solid var(--line); border-radius:14px; padding:12px; background:#fffdf9; }
+  .sight-q{ font-size:14px; color:#8a7a6c; margin-bottom:8px; }
+  .sight-q b{ color:#6b5b4d; }
+  .sight-opts{ display:flex; flex-wrap:wrap; gap:6px; }
+  .sight-opt{ border:1px solid #e0cdb6; background:#fff; color:#6b5b4d; border-radius:999px;
+              padding:5px 12px; font-size:14px; cursor:pointer; user-select:none; transition:.15s; }
+  .sight-opt.sel{ background:#ffe9c7; border-color:#f0b860; color:#9a6a1f; font-weight:600; }
+  .sight-opt.c-ok{ background:#e6f6ec; border-color:#7cc59a; color:#3f9d5e; }
+  .sight-opt.c-no{ background:#fdecec; border-color:#e6a3a3; color:#d98181; }
   .fb-ok{ color:#3f9d5e; }
   .fb-no{ color:#d98181; }
 
@@ -419,6 +429,19 @@
         <div class="learn-body" id="piBody"></div>
         <div class="video-box" id="piVideo">🎬 配套练习视频：待添加（家长可在内容库填入视频链接）</div>
         <div class="placeholder-note" id="piNote"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="learn-head" style="margin-bottom:8px">
+          <h4 style="font-size:16px;color:#6b5b4d;margin:0">🎼 识谱训练（高音谱表 · 每天 10 张闪卡）</h4>
+          <span class="pill" id="sightDatePill"></span>
+        </div>
+        <div class="mini" id="sightScore" style="margin-bottom:8px;color:#b07b4f"></div>
+        <div class="sight-grid" id="sightGrid"></div>
+        <div class="row" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="checkSight()">✅ 批改</button>
+          <button class="btn btn-soft" onclick="showSightAns()">👀 看答案</button>
+          <button class="btn btn-soft" onclick="genSightForce()">🔄 换一批（额外练习）</button>
+        </div>
       </div>
       <div class="row" style="display:flex;gap:10px">
         <button class="btn btn-primary" id="btn-piano" onclick="markDone('piano')">✅ 完成今日练习</button>
@@ -694,6 +717,24 @@ const CONTENT = {
     { title:"《卡农》（帕赫贝尔·简化版）", type:"古典", dur:"约 10 分钟",
       body:"《卡农》是声部依次进入的。先分手练熟，再合手；感受后面进来的声部像在和你对话。",
       video:"", note:"耐心一点，会越来越好听。" }
+  ],
+  /* 识谱训练：高音谱表（G 谱号）常见音，每天轮换 10 个闪卡 */
+  pianoSight: [
+    { name:"C4", cn:"中央 C", pos:"下加一线" },
+    { name:"D4", cn:"D",      pos:"下加一间" },
+    { name:"E4", cn:"E",      pos:"第一线" },
+    { name:"F4", cn:"F",      pos:"第一间" },
+    { name:"G4", cn:"G",      pos:"第二线" },
+    { name:"A4", cn:"A",      pos:"第二间" },
+    { name:"B4", cn:"B",      pos:"第三线" },
+    { name:"C5", cn:"C（高音）", pos:"第三间" },
+    { name:"D5", cn:"D",      pos:"第四线" },
+    { name:"E5", cn:"E",      pos:"第四间" },
+    { name:"F5", cn:"F",      pos:"第五线" },
+    { name:"G5", cn:"G",      pos:"第五线上方加一线" },
+    { name:"A5", cn:"A",      pos:"上加一间" },
+    { name:"B5", cn:"B",      pos:"上加一线" },
+    { name:"C6", cn:"C（小字三组的 C）", pos:"上加一线再上方" }
   ]
 };
 
@@ -955,6 +996,106 @@ function genDailyMathForce(){
   renderDailyMathCore(Math.floor(Math.random()*1e9) ^ Date.now(), '额外练习');
 }
 
+/* ================= 识谱训练（高音谱表闪卡） ================= */
+let sightData=[], sightDate='', sightSel=[];
+function mulberry32b(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function buildSightCards(seedKey){
+  const pool = CONTENT.pianoSight;
+  const rnd = mulberry32b(seedKey);
+  const ri = (lo,hi)=> lo + Math.floor(rnd()*(hi-lo+1));
+  const cnt = Math.min(10, pool.length);
+  // 从音符池里挑 cnt 个不重复
+  const idxs=[...Array(pool.length).keys()];
+  for(let i=idxs.length-1;i>0;i--){ const j=ri(0,i); [idxs[i],idxs[j]]=[idxs[j],idxs[i]]; }
+  const chosen = idxs.slice(0,cnt);
+  sightData = chosen.map(ci=>{
+    const ans = pool[ci];
+    // 干扰项：从池里随机挑 3 个不同音名
+    const others = pool.filter(p=>p.name!==ans.name);
+    const dist=[];
+    while(dist.length<3 && others.length){ const k=ri(0,others.length-1); dist.push(others.splice(k,1)[0]); }
+    const opts = [{name:ans.name, ok:true}].concat(dist.map(d=>({name:d.name, ok:false})));
+    for(let i=opts.length-1;i>0;i--){ const j=ri(0,i); [opts[i],opts[j]]=[opts[j],opts[i]]; }
+    return { pos:ans.pos, cn:ans.cn, name:ans.name, opts };
+  });
+  sightSel = new Array(sightData.length).fill(-1);
+}
+function renderSightCore(seedKey, label){
+  buildSightCards(seedKey);
+  sightDate = label || '';
+  const grid=document.getElementById('sightGrid');
+  let h='';
+  sightData.forEach((c,i)=>{
+    let opts='';
+    c.opts.forEach((o,oi)=>{
+      opts += `<span class="sight-opt" id="sopt-${i}-${oi}" data-ci="${i}" data-oi="${oi}" onclick="selSight(${i},${oi})">${o.name}</span>`;
+    });
+    h += `<div class="sight-card"><div class="sight-q">第 ${i+1} 题：五线谱上位置是 <b>${c.pos}</b>，它叫什么音？</div>`
+       + `<div class="sight-opts">${opts}</div></div>`;
+  });
+  grid.innerHTML=h;
+  document.getElementById('sightDatePill').textContent=(label||'')+' 每日更新';
+  document.getElementById('sightScore').textContent='点一点你认为对的音名，再点「批改」吧～';
+}
+function selSight(ci,oi){
+  sightSel[ci]=oi;
+  // 更新该卡高亮
+  const cardOpts=document.querySelectorAll(`#sightGrid .sight-card:nth-child(${ci+1}) .sight-opt`);
+  cardOpts.forEach(el=>el.classList.remove('sel'));
+  const el=document.getElementById(`sopt-${ci}-${oi}`);
+  if(el) el.classList.add('sel');
+}
+function ensureSight(){
+  const t=new Date();
+  const y=t.getFullYear(), m=t.getMonth()+1, d=t.getDate();
+  const key=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(sightDate===key && sightData.length) return;
+  renderSightCore(y*10000 + m*100 + d, key);
+}
+function checkSight(){
+  if(!sightData.length) return;
+  let right=0;
+  sightData.forEach((c,i)=>{
+    const sel=sightSel[i];
+    // 先清除该卡所有选项的对错色
+    c.opts.forEach((o,oi)=>{
+      const el=document.getElementById(`sopt-${i}-${oi}`);
+      if(el) el.classList.remove('c-ok','c-no');
+      if(sel===oi){
+        if(o.ok){ if(el) el.classList.add('c-ok'); right++; }
+        else { if(el) el.classList.add('c-no'); }
+      }
+    });
+  });
+  const total=sightData.length;
+  const all=right===total;
+  document.getElementById('sightScore').textContent =
+    `🌟 识谱批改：答对 ${right} / ${total} 题` + (all?'　全部正确，锅仔眼睛亮晶晶！👏':'　再看一眼五线谱，继续加油～');
+}
+function showSightAns(){
+  if(!sightData.length) return;
+  sightData.forEach((c,i)=>{
+    c.opts.forEach((o,oi)=>{
+      const el=document.getElementById(`sopt-${i}-${oi}`);
+      if(!el) return;
+      el.classList.remove('c-ok','c-no');
+      if(o.ok) el.classList.add('c-ok');
+      else el.classList.remove('sel');
+    });
+  });
+  document.getElementById('sightScore').textContent='👀 绿色的就是正确答案，记住它哦～';
+}
+function genSightForce(){
+  renderSightCore(Math.floor(Math.random()*1e9) ^ Date.now(), '额外练习');
+}
+
 function renderLearn(){
   // 语文
   const cn=pick(CONTENT.chinese);
@@ -1052,6 +1193,7 @@ function renderLearn(){
   } else {
     vb.innerHTML='🎬 配套练习视频：待添加（家长可在内容库填入视频链接）';
   }
+  try{ ensureSight(); }catch(e){ console.error('ensureSight', e); }
   setDone('piano');
 }
 
@@ -1100,6 +1242,10 @@ window.genDailyMathForce = genDailyMathForce;
 window.updateMathProgress = updateMathProgress;
 window.checkMonthly = checkMonthly;
 window.checkHistory = checkHistory;
+window.selSight = selSight;
+window.checkSight = checkSight;
+window.showSightAns = showSightAns;
+window.genSightForce = genSightForce;
 </script>
 </body>
 </html>
