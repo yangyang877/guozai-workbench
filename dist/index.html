@@ -208,6 +208,27 @@
   .fb-ok{ color:#3f9d5e; }
   .fb-no{ color:#d98181; }
 
+  /* ===== 成语故事 · 动画讲解舞台 ===== */
+  .idm-stage{ display:flex; align-items:flex-end; justify-content:center; gap:10px;
+    background:linear-gradient(180deg,#fff7ea 0%,#fdeede 100%);
+    border:1px solid var(--line); border-radius:16px; padding:18px 14px; margin-bottom:12px; min-height:96px; }
+  .idm-actor{ font-size:46px; line-height:1; display:inline-block; transform-origin:center bottom; }
+  .idm-cap{ text-align:center; color:#b07b4f; font-size:13px; margin-top:2px; }
+  .a-hop{ animation: idmHop 1.1s ease-in-out infinite; }
+  .a-float{ animation: idmFloat 1.8s ease-in-out infinite; }
+  .a-shake{ animation: idmShake .6s ease-in-out infinite; }
+  .a-pop{ animation: idmPop 1.4s ease-in-out infinite; }
+  .a-wiggle{ animation: idmWiggle 1.2s ease-in-out infinite; }
+  .a-run{ animation: idmRun 1s ease-in-out infinite; }
+  .a-spin{ animation: idmSpin 2.2s linear infinite; }
+  @keyframes idmHop{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-16px); } }
+  @keyframes idmFloat{ 0%,100%{ transform:translateY(0); opacity:.9; } 50%{ transform:translateY(-8px); opacity:1; } }
+  @keyframes idmShake{ 0%,100%{ transform:rotate(0); } 25%{ transform:rotate(-12deg); } 75%{ transform:rotate(12deg); } }
+  @keyframes idmPop{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.18); } }
+  @keyframes idmWiggle{ 0%,100%{ transform:rotate(0); } 30%{ transform:rotate(-8deg); } 70%{ transform:rotate(8deg); } }
+  @keyframes idmRun{ 0%{ transform:translateX(-8px); } 50%{ transform:translateX(8px); } 100%{ transform:translateX(-8px); } }
+  @keyframes idmSpin{ from{ transform:rotate(0); } to{ transform:rotate(360deg); } }
+
   /* ===== 手机底部导航（窄屏显示） ===== */
   .bottom-nav{ display:none; }
   @media (max-width: 760px){
@@ -264,6 +285,7 @@
     <div class="nav-item" data-panel="math"><span class="ico">➕</span><span>数学每日学</span><span class="dot" id="dot-math"></span></div>
     <div class="nav-item" data-panel="english"><span class="ico">🔤</span><span>英语每日学</span><span class="dot" id="dot-english"></span></div>
     <div class="nav-item" data-panel="history"><span class="ico">📜</span><span>历史小故事</span><span class="dot" id="dot-history"></span></div>
+    <div class="nav-item" data-panel="idiom"><span class="ico">📚</span><span>成语故事</span><span class="dot" id="dot-idiom"></span></div>
     <div class="nav-item" data-panel="piano"><span class="ico">🎹</span><span>钢琴练习</span><span class="dot" id="dot-piano"></span></div>
   </nav>
   <div class="foot">数据保存在本机浏览器<br>每天进步一点点 🌱</div>
@@ -450,6 +472,29 @@
       <div class="done-banner" id="done-piano">🎈 今日钢琴练习完成，锅仔的小手越来越灵巧啦！</div>
     </section>
 
+    <!-- 成语故事 -->
+    <section class="panel" id="panel-idiom">
+      <div class="learn-head">
+        <h3>📚 成语故事</h3>
+        <span class="pill" id="pill-idiom">今日未看</span>
+      </div>
+      <div class="card">
+        <h4 id="idmTitle" style="font-size:17px;color:#6b5b4d;margin-bottom:10px"></h4>
+        <div class="idm-stage" id="idmStage"></div>
+        <div class="learn-body" id="idmBody"></div>
+        <div class="placeholder-note" id="idmNote"></div>
+        <div class="row" style="display:flex;gap:10px;margin-top:6px">
+          <button class="btn btn-soft" onclick="renderIdiom()">🔄 再放一遍动画</button>
+        </div>
+        <div class="quiz-box" id="idmQuiz"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="btn-idiom" onclick="markDone('idiom')">✅ 看完啦</button>
+        <button class="btn btn-soft" onclick="goPanel('home')">返回首页</button>
+      </div>
+      <div class="done-banner" id="done-idiom">🎈 今日成语故事读完啦，锅仔又多懂一个道理！</div>
+    </section>
+
   </div>
 </main>
 
@@ -459,6 +504,7 @@
   <div class="bn" data-panel="math"><span class="ico">➕</span>数学<span class="dot" id="bdot-math"></span></div>
   <div class="bn" data-panel="english"><span class="ico">🔤</span>英语<span class="dot" id="bdot-english"></span></div>
   <div class="bn" data-panel="history"><span class="ico">📜</span>历史<span class="dot" id="bdot-history"></span></div>
+  <div class="bn" data-panel="idiom"><span class="ico">📚</span>成语<span class="dot" id="bdot-idiom"></span></div>
   <div class="bn" data-panel="piano"><span class="ico">🎹</span>钢琴<span class="dot" id="bdot-piano"></span></div>
 </nav>
 
@@ -735,6 +781,44 @@ const CONTENT = {
     { name:"A5", cn:"A",      pos:"上加一间" },
     { name:"B5", cn:"B",      pos:"上加一线" },
     { name:"C6", cn:"C（小字三组的 C）", pos:"上加一线再上方" }
+  ],
+  /* 成语故事：每天轮换 1 则，含动画讲解舞台（emoji 角色 + CSS 动画）与小测验 */
+  idiom: [
+    { title:"守株待兔", cast:[["🐰","hop"],["🌳","float"],["😴","float"]],
+      body:"从前有个农夫，看见一只兔子撞死在树桩上。他从此天天守在树桩旁等兔子，地也不种了。结果一只兔子也没等到，庄稼全荒了。\n\n小道理：不能想着不劳而获，天上不会掉馅饼哦。",
+      note:"做事要勤劳，不能偷懒等好运。",
+      quiz:[ {q:"农夫为什么守在树桩旁？",options:["等兔子撞上来","种地","睡觉"],a:0},
+             {q:"“守株待兔”告诉我们？",options:["不能指望不劳而获","要多守树桩","兔子很好吃"],a:0} ] },
+    { title:"画蛇添足", cast:[["🐍","wiggle"],["✏️","pop"],["❌","shake"]],
+      body:"几个人比赛画蛇，谁先画完谁喝酒。有个人先画完，看别人还没画完，就给蛇添上脚。结果别人说蛇本来没有脚，他反而输了。\n\n小道理：事情做好了就好，多此一举反而坏事。",
+      note:"做事情恰到好处，别画蛇添足。",
+      quiz:[ {q:"那个人给蛇加了什么，反而输了？",options:["脚","翅膀","尾巴"],a:0},
+             {q:"“画蛇添足”意思是？",options:["多此一举反而坏事","画得很快","蛇有脚"],a:0} ] },
+    { title:"掩耳盗铃", cast:[["🔔","shake"],["🙉","float"]],
+      body:"有个人想偷别人家的铃铛，怕铃铛响被人发现，就捂住自己的耳朵去偷。他以为自己听不见，别人也听不见，真傻呀！\n\n小道理：骗自己没用，问题不会自己消失。",
+      note:"做了错事想瞒住大家，是瞒不住的。",
+      quiz:[ {q:"偷铃铛的人捂住了谁的耳朵？",options:["自己的","别人的","没捂"],a:0},
+             {q:"“掩耳盗铃”比喻？",options:["自欺欺人","很聪明","铃声好听"],a:0} ] },
+    { title:"亡羊补牢", cast:[["🐑","hop"],["🧱","pop"]],
+      body:"一个人的羊圈破了个洞，丢了羊。邻居劝他快修，他说羊都丢了还修什么。第二天又丢一只。他这才修补羊圈，以后再也没丢羊。\n\n小道理：出了错马上改，还不算晚。",
+      note:"知错就改，永远不晚。",
+      quiz:[ {q:"羊圈破了洞，他一开始怎样了？",options:["丢了羊也没修","马上修了","不管"],a:0},
+             {q:"“亡羊补牢”告诉我们？",options:["出错要赶快改","羊不用管","牢房好玩"],a:0} ] },
+    { title:"对牛弹琴", cast:[["🐂","float"],["🎵","float"]],
+      body:"有个人对着牛弹琴，弹得很好听，可牛只顾吃草，一点反应也没有。\n\n小道理：说话、做事要看对象，对不懂的人讲也没用。",
+      note:"交流要找对的人、用对方听得懂的话。",
+      quiz:[ {q:"那个人对着什么弹琴？",options:["牛","猫","琴"],a:0},
+             {q:"“对牛弹琴”比喻？",options:["对不懂的人白费口舌","牛会弹琴","琴很好听"],a:0} ] },
+    { title:"狐假虎威", cast:[["🦊","run"],["🐅","float"]],
+      body:"狐狸被老虎抓住，骗老虎说自己是百兽之王。它让老虎跟在身后走，小动物们见了老虎都吓跑了。狐狸借老虎的威风吓唬别人。\n\n小道理：借别人的势力欺压人，不是真厉害。",
+      note:"靠自己才最踏实，别仗势欺人。",
+      quiz:[ {q:"狐狸借谁的威风吓跑小动物？",options:["老虎","自己","大象"],a:0},
+             {q:"“狐假虎威”形容？",options:["借别人势力欺人","狐狸很勇敢","老虎很乖"],a:0} ] },
+    { title:"井底之蛙", cast:[["🐸","hop"],["🕳️","float"]],
+      body:"一只青蛙住在井底，以为天只有井口那么大。小鸟告诉它天无边无际，青蛙却不信。\n\n小道理：世界很大，要多看看，别以为自己知道的就是全部。",
+      note:"眼界要开阔，多学习多见识。",
+      quiz:[ {q:"青蛙以为天有多大？",options:["井口那么大","无边无际","和房子一样"],a:0},
+             {q:"“井底之蛙”比喻？",options:["见识少、眼光窄","青蛙很可爱","井很深"],a:0} ] }
   ]
 };
 
@@ -756,6 +840,7 @@ const SUBJECTS = [
   {key:'math',    name:'数学', emoji:'➕'},
   {key:'english', name:'英语', emoji:'🔤'},
   {key:'history', name:'历史', emoji:'📜'},
+  {key:'idiom',   name:'成语', emoji:'📚'},
   {key:'piano',   name:'钢琴', emoji:'🎹'}
 ];
 
@@ -852,7 +937,7 @@ function renderHome(){
     const lvl = n===0?0:(n<=2?1:(n<=4?2:3));
     const c=document.createElement('div');
     c.className='cell l'+lvl+(fmt(dt)===today()?' today':'');
-    c.title = fmt(dt)+' 完成 '+n+'/5';
+    c.title = fmt(dt)+' 完成 '+n+'/'+SUBJECTS.length;
     c.textContent = dt.getDate();
     cal.appendChild(c);
   }
@@ -886,6 +971,47 @@ function checkMonthly(btn, qi, oi, correct){
 
 function checkHistory(btn, qi, oi, correct){
   const fb = document.getElementById('hfb-'+qi);
+  if(fb.classList.contains('fb-ok')) return;            // 已答对，锁定本题
+  const opts = btn.parentElement.querySelectorAll('.quiz-opt');
+  opts.forEach(o=>o.classList.remove('opt-ok','opt-no'));
+  if(oi===correct){
+    btn.classList.add('opt-ok');
+    opts.forEach(o=>o.classList.add('opt-disabled'));
+    fb.textContent='✅ 答对啦，真棒！';
+    fb.className='quiz-fb fb-ok';
+  } else {
+    btn.classList.add('opt-no');
+    fb.textContent='❤️ 再想想看～';
+    fb.className='quiz-fb fb-no';
+  }
+}
+
+/* ================= 成语故事（动画讲解 + 小测验） ================= */
+function renderIdiom(){
+  const it = pick(CONTENT.idiom);
+  document.getElementById('idmTitle').textContent = it.title;
+  document.getElementById('idmNote').textContent = '🔧 ' + it.note;
+  document.getElementById('idmBody').textContent = it.body;
+  // 动画舞台
+  const stage = document.getElementById('idmStage');
+  let h = '';
+  (it.cast||[]).forEach(([e, a])=>{ h += `<span class="idm-actor a-${a}">${e}</span>`; });
+  stage.innerHTML = h;
+  // 小测验
+  const qEl = document.getElementById('idmQuiz');
+  if(it.quiz && it.quiz.length){
+    let q = '<div class="quiz-title">🤔 看完啦，考考你（点一点选答案）</div>';
+    it.quiz.forEach((qz, qi)=>{
+      q += '<div class="quiz-q"><div class="quiz-qtext">'+(qi+1)+'. '+esc(qz.q)+'</div><div class="quiz-opts">';
+      qz.options.forEach((o, oi)=>{ q += '<button class="quiz-opt" onclick="checkIdiom(this,'+qi+','+oi+','+qz.a+')">'+esc(o)+'</button>'; });
+      q += '</div><div class="quiz-fb" id="ifb-'+qi+'"></div></div>';
+    });
+    qEl.innerHTML = q;
+  } else { qEl.innerHTML = ''; }
+  setDone('idiom');
+}
+function checkIdiom(btn, qi, oi, correct){
+  const fb = document.getElementById('ifb-'+qi);
   if(fb.classList.contains('fb-ok')) return;            // 已答对，锁定本题
   const opts = btn.parentElement.querySelectorAll('.quiz-opt');
   opts.forEach(o=>o.classList.remove('opt-ok','opt-no'));
@@ -1195,6 +1321,8 @@ function renderLearn(){
   }
   try{ ensureSight(); }catch(e){ console.error('ensureSight', e); }
   setDone('piano');
+  // 成语故事
+  try{ renderIdiom(); }catch(e){ console.error('renderIdiom', e); }
 }
 
 function setDone(sub){
@@ -1246,6 +1374,8 @@ window.selSight = selSight;
 window.checkSight = checkSight;
 window.showSightAns = showSightAns;
 window.genSightForce = genSightForce;
+window.renderIdiom = renderIdiom;
+window.checkIdiom = checkIdiom;
 </script>
 </body>
 </html>
